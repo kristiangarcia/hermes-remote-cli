@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# hermes-remote-wrapper
+#
+# Drop-in `hermes` that talks to a remote gateway by default.
+#   chat / TUI  -> local proxy -> remote gateway
+#   acp         -> hermes-acp-bridge (ACP over SSH, for Orca's Chat)
+#   anything else (config, gateway, update, doctor, ...) -> the real local Hermes
+# Escape hatch: HERMES_REMOTE_LOCAL=1 hermes ...
+set -uo pipefail
+
+HERMES_REMOTE_HOME="${HERMES_REMOTE_HOME:-$HOME/.local/share/hermes-remote}"
+# shellcheck source=../lib/common.sh
+. "$HERMES_REMOTE_HOME/lib/common.sh"
+
+real="$(real_hermes)" || exit 1
+[ -n "${HERMES_REMOTE_LOCAL:-}" ] && exec "$real" "$@"
+
+agent="$HERMES_REMOTE_AGENT"
+subcommand=""
+args=()
+i=1
+while [ "$i" -le "$#" ]; do
+  arg="${!i}"
+  case "$arg" in
+    -p | --profile)
+      i=$((i + 1))
+      agent="${!i:-}"
+      ;;
+    --profile=*) agent="${arg#*=}" ;;
+    # global options that take a value
+    -m | --model | --provider | --resume | -r | --in | --reasoning | -t | --toolsets | --skills \
+      | --source | -c | --continue | --base-url | --api-key | --query-file | --usage-file \
+      | --cpu-profile | -z)
+      args+=("$arg")
+      i=$((i + 1))
+      args+=("${!i:-}")
+      ;;
+    -*) args+=("$arg") ;;
+    *)
+      [ -z "$subcommand" ] && subcommand="$arg"
+      args+=("$arg")
+      ;;
+  esac
+  i=$((i + 1))
+done
+
+if [ "$subcommand" = "acp" ]; then
+  exec "$HERMES_REMOTE_HOME/bin/hermes-acp-bridge"
+fi
+case "$subcommand" in
+  "" | chat) ;;
+  *) exec "$real" "$@" ;;
+esac
+
+[ -n "$HERMES_REMOTE_CONNECTION_ID" ] && [ -n "$HERMES_REMOTE_HOST" ] \
+  || die "not configured: edit $HERMES_REMOTE_CONFIG"
+
+python_bin="$(hermes_python)" || exit 1
+fifo="$(mktemp -u)"
+mkfifo "$fifo"
+proxy_log=/dev/null
+[ -n "${HERMES_REMOTE_DEBUG:-}" ] && proxy_log="${TMPDIR:-/tmp}/hermes-remote.log"
+
+PYTHONPATH="$HERMES_REMOTE_HOME/src${PYTHONPATH:+:$PYTHONPATH}" \
+  HERMES_REMOTE_AGENT="$agent" \
+  "$python_bin" -m hermes_remote proxy >"$fifo" 2>>"$proxy_log" &
+proxy_pid=$!
+trap 'kill "$proxy_pid" 2>/dev/null; wait "$proxy_pid" 2>/dev/null; rm -f "$fifo"' EXIT
+
+port=""
+read -r -t 20 port <"$fifo" \
+  || die "cannot reach the remote gateway (is Hermes Desktop signed in?). HERMES_REMOTE_LOCAL=1 hermes runs the local one."
+
+export HERMES_TUI_GATEWAY_URL="ws://127.0.0.1:$port/api/ws"
+cd /usr || exit 1 # a directory that exists on both the client and the server
+"$real" ${args[@]+"${args[@]}"}

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# hermes-remote-wrapper
+#
+# Management command: hermes-remote {check|heal|version|help}
+set -uo pipefail
+
+HERMES_REMOTE_HOME="${HERMES_REMOTE_HOME:-$HOME/.local/share/hermes-remote}"
+# shellcheck source=../lib/common.sh
+. "$HERMES_REMOTE_HOME/lib/common.sh"
+
+target="$HOME/.local/bin/hermes"
+
+wrapper_active() { grep -q "$HERMES_REMOTE_MARKER" "$target" 2>/dev/null; }
+
+case "${1:-help}" in
+  check)
+    [ -n "$HERMES_REMOTE_CONNECTION_ID" ] && [ -n "$HERMES_REMOTE_HOST" ] \
+      || die "not configured: edit $HERMES_REMOTE_CONFIG"
+    status=0
+    run_module check || status=1
+    if wrapper_active; then echo "ok   wrapper active in $target"; else
+      echo "FAIL wrapper not active in $target (run: hermes-remote heal)"
+      status=1
+    fi
+    echo "info real local hermes: $(real_hermes)"
+    exit "$status"
+    ;;
+  heal)
+    # After a `hermes update` that overwrote ~/.local/bin/hermes.
+    if wrapper_active; then
+      echo "wrapper already active"
+    else
+      [ -e "$target" ] && cp "$target" "$HERMES_REMOTE_HOME/hermes.real"
+      cp "$HERMES_REMOTE_HOME/bin/hermes" "$target" && chmod +x "$target" && echo "wrapper restored"
+    fi
+    ;;
+  version)
+    cat "$HERMES_REMOTE_HOME/VERSION"
+    ;;
+  help | -h | --help)
+    echo "usage: hermes-remote {check|heal|version|help}"
+    ;;
+  *)
+    echo "usage: hermes-remote {check|heal|version|help}" >&2
+    exit 2
+    ;;
+esac

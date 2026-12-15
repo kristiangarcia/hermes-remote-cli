@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# hermes-remote-wrapper
+#
+# ACP (Agent Client Protocol) bridge: run `hermes acp` for the configured agent on the server,
+# over SSH, with a clean stdio channel. Used by Orca's Chat.
+# The client's working directory does not exist on the server, so `cwd` is rewritten.
+set -uo pipefail
+
+HERMES_REMOTE_HOME="${HERMES_REMOTE_HOME:-$HOME/.local/share/hermes-remote}"
+# shellcheck source=../lib/common.sh
+. "$HERMES_REMOTE_HOME/lib/common.sh"
+
+: "${HERMES_REMOTE_SSH_HOST:?set HERMES_REMOTE_SSH_HOST in $HERMES_REMOTE_CONFIG}"
+: "${HERMES_REMOTE_CONTAINER:?set HERMES_REMOTE_CONTAINER in $HERMES_REMOTE_CONFIG}"
+: "${HERMES_REMOTE_SERVER_HOME:=/}"
+: "${HERMES_REMOTE_SERVER_CWD:=/}"
+
+perl -e '$| = 1; my $cwd = shift; while (<STDIN>) { s#"cwd":"[^"]*"#"cwd":"$cwd"#g; print }' \
+  "$HERMES_REMOTE_SERVER_CWD" \
+  | exec ssh -T "$HERMES_REMOTE_SSH_HOST" \
+    docker exec -i -u hermes -e HOME="$HERMES_REMOTE_SERVER_HOME" \
+    "$HERMES_REMOTE_CONTAINER" hermes -p "$HERMES_REMOTE_AGENT" acp
