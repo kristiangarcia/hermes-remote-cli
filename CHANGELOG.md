@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Opt-in device bridge (`HERMES_REMOTE_DEVICE=ask|always`): the remote agent can run commands and edit files on this
+  computer, with native consent dialogs and an audit log.
 - Token-authenticated connections (no Hermes Desktop sign-in needed) and extra connection headers.
 
 ### Changed

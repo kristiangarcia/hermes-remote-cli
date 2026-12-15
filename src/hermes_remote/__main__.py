@@ -12,7 +12,7 @@ from .target import Target
 
 
 def _target(args: argparse.Namespace) -> Target:
-    return Target(args.connection_id, args.agent, Path(args.hermes_src), args.host)
+    return Target(args.connection_id, args.agent, Path(args.hermes_src), args.host, args.device)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,6 +26,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--agent", default=env.get("HERMES_REMOTE_AGENT", "default"))
     parser.add_argument("--hermes-src", default=env.get(
         "HERMES_REMOTE_HERMES_SRC", str(Path.home() / ".hermes" / "hermes-agent")))
+    parser.add_argument("--device", choices=("off", "ask", "always"),
+                        default=env.get("HERMES_REMOTE_DEVICE", "off"),
+                        help="let the remote agent act on this computer (default: off)")
     args = parser.parse_args(argv)
     if not args.connection_id:
         parser.error("connection id is required (config file or --connection-id)")

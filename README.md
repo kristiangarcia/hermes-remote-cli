@@ -58,6 +58,22 @@ In Orca, set **Settings → Agents → Hermes → Command** to `hermes`; it work
 | `HERMES_REMOTE_REAL` | Optional: path of the real local Hermes binary |
 | `HERMES_REMOTE_DEBUG` | Optional: log proxy traffic to `$TMPDIR/hermes-remote.log` |
 
+## Letting the remote agent act on this computer (opt-in)
+
+The gateway lets any authenticated client declare "the user's computer"; the agent then gets a `device="user"` option on
+its terminal and file tools. Hermes Desktop implements the client side; so does this project, in the proxy
+(`src/hermes_remote/device.py`), so it also works from a plain terminal. **This is remote command execution on your
+machine, so it is off by default.** Set `HERMES_REMOTE_DEVICE` in the config:
+
+| Mode | Behaviour |
+| --- | --- |
+| `off` | (default) nothing is declared; the agent cannot touch this computer |
+| `ask` | a native dialog (macOS) shows the exact command for every action: Allow once / Allow for this chat / Deny. No dialog tool available means deny |
+| `always` | grants without asking; only for agents and servers you fully trust |
+
+`device.exec` only runs under a grant this computer issued itself, and every decision and command is appended to
+`~/.local/state/hermes-remote/device.log`. It applies to the CLI/TUI path; Orca's Chat (ACP over SSH) does not use it.
+
 ## Using it without Hermes Desktop
 
 The registry is a plain file shared by Hermes' clients. Without Desktop, add a token connection by hand to

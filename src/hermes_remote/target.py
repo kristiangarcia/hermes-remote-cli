@@ -14,3 +14,4 @@ class Target:
     agent: str
     hermes_src: Path
     host: Optional[str] = None  # overrides the host of the saved connection URL
+    device: str = "off"  # let the remote agent act on this computer: off | ask | always
