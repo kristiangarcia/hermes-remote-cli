@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-15
 
 ### Added
 - Opt-in device bridge (`HERMES_REMOTE_DEVICE=ask|always`): the remote agent can run commands and edit files on this
@@ -22,3 +22,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `hermes-acp-bridge`: `hermes acp` for the remote agent over SSH, for Orca's Chat.
 - `hermes-remote` management command (`check`, `heal`, `version`).
 - Installer/uninstaller, unit and wrapper tests, ShellCheck and CI.
+
+[0.2.0]: https://github.com/kristiangarcia/hermes-remote-cli/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/kristiangarcia/hermes-remote-cli/releases/tag/v0.1.0
