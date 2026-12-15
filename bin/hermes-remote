@@ -14,7 +14,7 @@ wrapper_active() { grep -q "$HERMES_REMOTE_MARKER" "$target" 2>/dev/null; }
 
 case "${1:-help}" in
   check)
-    [ -n "$HERMES_REMOTE_CONNECTION_ID" ] && [ -n "$HERMES_REMOTE_HOST" ] \
+    [ -n "$HERMES_REMOTE_CONNECTION_ID" ] \
       || die "not configured: edit $HERMES_REMOTE_CONFIG"
     status=0
     run_module check || status=1

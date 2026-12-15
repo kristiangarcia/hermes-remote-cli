@@ -52,7 +52,7 @@ case "$subcommand" in
   *) exec "$real" "$@" ;;
 esac
 
-[ -n "$HERMES_REMOTE_CONNECTION_ID" ] && [ -n "$HERMES_REMOTE_HOST" ] \
+[ -n "$HERMES_REMOTE_CONNECTION_ID" ] \
   || die "not configured: edit $HERMES_REMOTE_CONFIG"
 
 python_bin="$(hermes_python)" || exit 1

@@ -13,15 +13,15 @@ from websockets.asyncio.server import ServerConnection, serve
 
 from .protocol import discover_scoped_methods, filter_server_message, inject_agent
 from .target import Target
-from .tickets import mint_ws_ticket
+from .tickets import resolve_endpoint
 
 log = logging.getLogger("hermes_remote.proxy")
 
 
 async def _relay(client: ServerConnection, target: Target, scoped: frozenset[str]) -> None:
-    ticket = await asyncio.to_thread(mint_ws_ticket, target.connection_id, target.hermes_src)
-    url = f"wss://{target.host}/api/ws?ticket={ticket}"
-    async with connect(url, max_size=None, proxy=None, open_timeout=15) as upstream:
+    endpoint = await asyncio.to_thread(resolve_endpoint, target.connection_id, target.hermes_src, target.host)
+    async with connect(endpoint.url, additional_headers=endpoint.headers or None,
+                       max_size=None, proxy=None, open_timeout=15) as upstream:
         async def upstream_writer() -> None:
             async for raw in client:
                 out = inject_agent(raw, target.agent, scoped)

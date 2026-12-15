@@ -12,7 +12,7 @@ from .target import Target
 
 
 def _target(args: argparse.Namespace) -> Target:
-    return Target(args.connection_id, args.host, args.agent, Path(args.hermes_src))
+    return Target(args.connection_id, args.agent, Path(args.hermes_src), args.host)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,13 +21,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("command", choices=("proxy", "check"))
     parser.add_argument("--connection-id", default=env.get("HERMES_REMOTE_CONNECTION_ID"),
                         help="id of the connection saved in Hermes Desktop")
-    parser.add_argument("--host", default=env.get("HERMES_REMOTE_HOST"), help="gateway host name")
+    parser.add_argument("--host", default=env.get("HERMES_REMOTE_HOST") or None,
+                        help="override the host of the saved connection URL (optional)")
     parser.add_argument("--agent", default=env.get("HERMES_REMOTE_AGENT", "default"))
     parser.add_argument("--hermes-src", default=env.get(
         "HERMES_REMOTE_HERMES_SRC", str(Path.home() / ".hermes" / "hermes-agent")))
     args = parser.parse_args(argv)
-    if not args.connection_id or not args.host:
-        parser.error("connection id and host are required (config file or flags)")
+    if not args.connection_id:
+        parser.error("connection id is required (config file or --connection-id)")
     logging.basicConfig(level=logging.DEBUG if env.get("HERMES_REMOTE_DEBUG") else logging.WARNING,
                         format="%(asctime)s %(name)s %(message)s", stream=sys.stderr)
     target = _target(args)

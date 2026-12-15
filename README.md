@@ -18,8 +18,9 @@ hermes <any other command> ──► real local hermes
 - **Wrapper (`bin/hermes`)** replaces `~/.local/bin/hermes`. Chat/TUI go to the proxy, `acp` to the bridge, everything else
   (`config`, `gateway`, `update`, `doctor`, …) to the real local Hermes. `HERMES_REMOTE_LOCAL=1 hermes …` forces local.
 - **Proxy (`src/hermes_remote`)** listens on a loopback port and points the Hermes TUI at it through
-  `HERMES_TUI_GATEWAY_URL`. For every connection it mints a single-use WebSocket ticket (30 s validity) with the sign-in
-  that Hermes Desktop already stores, and injects `params.profile=<agent>` into requests; without it the shared gateway
+  `HERMES_TUI_GATEWAY_URL`. For every connection it authenticates against the gateway using a connection from Hermes'
+  registry (OAuth: a single-use WebSocket ticket minted with Hermes Desktop's stored sign-in; token: the saved session
+  token, plus any extra headers such as Cloudflare Access), and injects `params.profile=<agent>` into requests; without it the shared gateway
   lands on its root agent. It also hides the "client not attached locally" warning.
 - **Bridge (`bin/hermes-acp-bridge`)** runs `hermes acp` for the agent on the server over SSH with a clean stdio channel,
   rewriting the client's working directory (which does not exist on the server). Orca's Chat speaks ACP.
@@ -28,7 +29,8 @@ hermes <any other command> ──► real local hermes
 ## Requirements
 
 - macOS or Linux with `bash`, `perl` and Hermes installed (the proxy runs on Hermes' own Python).
-- Hermes Desktop with the remote connection saved and signed in.
+- A remote connection in Hermes' registry (`~/.hermes/gateway-connections.json`): either saved and signed in with Hermes
+  Desktop (OAuth), or a `token` connection, which needs no Desktop (see below).
 - For the ACP bridge: SSH access to the server and a `~/.ssh/config` alias.
 
 ## Install
@@ -48,13 +50,20 @@ In Orca, set **Settings → Agents → Hermes → Command** to `hermes`; it work
 | Variable | Meaning |
 | --- | --- |
 | `HERMES_REMOTE_CONNECTION_ID` | Id of the connection saved in Hermes Desktop (`~/.hermes/gateway-connections.json`) |
-| `HERMES_REMOTE_HOST` | Gateway host name |
+| `HERMES_REMOTE_HOST` | Optional: override the host of the saved connection URL |
 | `HERMES_REMOTE_AGENT` | Agent (profile) to enter on the server |
 | `HERMES_REMOTE_SSH_HOST` | `~/.ssh/config` alias of the server (bridge only) |
 | `HERMES_REMOTE_CONTAINER` | Container running Hermes on the server (bridge only) |
 | `HERMES_REMOTE_SERVER_HOME` / `_SERVER_CWD` | Hermes' `HOME` and working directory on the server (bridge only) |
 | `HERMES_REMOTE_REAL` | Optional: path of the real local Hermes binary |
 | `HERMES_REMOTE_DEBUG` | Optional: log proxy traffic to `$TMPDIR/hermes-remote.log` |
+
+## Using it without Hermes Desktop
+
+The registry is a plain file shared by Hermes' clients. Without Desktop, add a token connection by hand to
+`~/.hermes/gateway-connections.json` (`"kind": "remote"`, `"authMode": "token"`, `"url"` and `"token"`, the gateway's
+session token; optional `"headers"` for things like Cloudflare Access), then set `HERMES_REMOTE_CONNECTION_ID` to its id. The ACP bridge
+(Orca Chat) never needs Desktop or a local Hermes: it only needs `ssh` and `perl`.
 
 ## Surviving Hermes updates
 
